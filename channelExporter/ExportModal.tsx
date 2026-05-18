@@ -135,10 +135,38 @@ const FORMAT_OPTIONS: { label: string; value: Format; description: string; }[] =
     { label: "JSON only", value: "json", description: "Raw JSON data" },
 ];
 
-export function ExportModal({ modalProps, channelId, channelName }: {
+function RadioButton({ selected }: { selected: boolean; }) {
+    return (
+        <div style={{
+            width: "18px",
+            height: "18px",
+            minWidth: "18px",
+            flexShrink: 0,
+            borderRadius: "50%",
+            backgroundColor: selected ? "var(--brand-experiment)" : "transparent",
+            border: `2px solid ${selected ? "var(--background-secondary)" : "var(--interactive-muted)"}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxSizing: "border-box",
+            transition: "border 0.1s, background-color 0.1s",
+        }}>
+            <div style={{
+                width: "10px",
+                height: "10px",
+                borderRadius: "50%",
+                backgroundColor: selected ? "white" : "transparent",
+                transition: "background-color 0.1s",
+                flexShrink: 0,
+            }} />
+        </div>
+    );
+}
+
+export function ExportModal({ modalProps, channelId, channelTitle }: {
     modalProps: any;
     channelId: string;
-    channelName: string;
+    channelTitle: string;
 }) {
     const [limit, setLimit] = useState<string>(() => getSetting("limit", "100"));
     const [since, setSince] = useState<string>(() => getSetting("since", ""));
@@ -172,16 +200,16 @@ export function ExportModal({ modalProps, channelId, channelName }: {
         try {
             const messages = await fetchMessages(channelId, parsedLimit, sinceDate);
             const ts = new Date().toISOString().slice(0, 19).replace("T", "_").replace(/:/g, "-");
-            const base = `export_${channelName}_${ts}`;
+            const base = `export_${channelTitle.replace(/[^a-z0-9]/gi, "_")}_${ts}`;
 
             if (format === "zip") {
                 await downloadAsZip(
-                    formatTxt(messages, channelName),
+                    formatTxt(messages, channelTitle),
                     JSON.stringify(messages, null, 2),
                     base
                 );
             } else if (format === "txt") {
-                triggerDownload(`${base}.txt`, formatTxt(messages, channelName), "text/plain");
+                triggerDownload(`${base}.txt`, formatTxt(messages, channelTitle), "text/plain");
             } else {
                 triggerDownload(`${base}.json`, JSON.stringify(messages, null, 2), "application/json");
             }
@@ -198,7 +226,7 @@ export function ExportModal({ modalProps, channelId, channelName }: {
         <ModalRoot {...modalProps}>
             <ModalHeader separator={false}>
                 <Text variant="heading-lg/semibold" style={{ flexGrow: 1 }}>
-                    Export #{channelName}
+                    Export {channelTitle}
                 </Text>
                 <ModalCloseButton onClick={modalProps.onClose} />
             </ModalHeader>
@@ -238,7 +266,7 @@ export function ExportModal({ modalProps, channelId, channelName }: {
 
                     <div>
                         <Forms.FormTitle tag="h5">Export Format</Forms.FormTitle>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
                             {FORMAT_OPTIONS.map(opt => (
                                 <div
                                     key={opt.value}
@@ -261,29 +289,11 @@ export function ExportModal({ modalProps, channelId, channelName }: {
 
                                         transition: "background 0.1s, border 0.1s",
                                         opacity: running ? 0.5 : 1,
+                                        userSelect: "none",
                                     }}
                                 >
-                                    <div style={{
-                                        width: "16px",
-                                        height: "16px",
-                                        borderRadius: "50%",
-                                        border: `2px solid ${format === opt.value ? "var(--brand-experiment)" : "var(--interactive-muted)"}`,
-                                        background: format === opt.value ? "var(--brand-experiment)" : "none",
-                                        flexShrink: 0,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                    }}>
-                                        {format === opt.value && (
-                                            <div style={{
-                                                width: "6px",
-                                                height: "6px",
-                                                borderRadius: "50%",
-                                                background: "white",
-                                            }} />
-                                        )}
-                                    </div>
-                                    <div>
+                                    <RadioButton selected={format === opt.value} />
+                                    <div style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
                                         <Text variant="text-sm/semibold">{opt.label}</Text>
                                         <Text variant="text-xs/normal" style={{ color: "var(--text-muted)" }}>
                                             {opt.description}

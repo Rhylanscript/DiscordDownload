@@ -2,7 +2,7 @@ import { getCurrentChannel } from "@utils/discord";
 import { openModal } from "@utils/modal";
 import definePlugin from "@utils/types";
 import { ExportModal } from "./ExportModal";
-import { useState } from "@webpack/common";
+import { UserStore, useState } from "@webpack/common";
 
 function DownloadIcon() {
     return (
@@ -17,13 +17,22 @@ function ExportButton() {
     const [hovered, setHovered] = useState(false);
     if (!channel) return null;
 
+    let title = `#${channel.name}`;
+    if (channel.isDM()) {
+        const recipientId = channel.recipients?.[0];
+        const user = recipientId ? UserStore.getUser(recipientId) : null;
+        title = `DMs with ${user?.username ?? "Unknown"}`;
+    } else if (channel.isGroupDM()) {
+        title = channel.name?.trim() || "Group DM";
+    }
+
     return (
         <button
             onClick={() => openModal(props => (
                 <ExportModal
                     modalProps={props}
                     channelId={channel.id}
-                    channelName={channel.name}
+                    channelTitle={title}
                 />
             ))}
             onMouseEnter={() => setHovered(true)}
